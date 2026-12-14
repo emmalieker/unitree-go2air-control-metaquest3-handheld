@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "unitree-go2air-control-metaquest3-handheld: controller-stick control of the Unitree Go2 Air robot dog from a Meta Quest 3"
+type: software
+authors:
+  - family-names: "Lieker"
+    given-names: "Emma L. D."
+version: 1.5.0
+date-released: 2026-12-14
+license: MIT
+keywords:
+  - unitree
+  - go2
+  - robot dog
+  - quadruped
+  - robotics
+  - webrtc
+  - webxr
+  - meta quest 3
+  - thumbstick
+  - gamepad
+  - teleoperation
+repository-code: "https://github.com/emmalieker/unitree-go2air-control-metaquest3-handheld"
