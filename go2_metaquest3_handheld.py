@@ -97,7 +97,10 @@ v1.4.0 (2026-12-11): sticks swapped (LEFT walks, RIGHT turns); trigger values lo
 v1.4.1 (2026-12-11): status line says "trigger = recentre" only when RECENTER_ON_TRIGGER is on.
 v1.5.0 (2026-12-14): stick maths and its master values moved to steer_sticks.py (StickSteer);
   behaviour unchanged (same commands on 4000 random ticks). Edit stick values there.
-Author: Emma L. D. Lieker, 2026-12-07 (1.4.0, 1.4.1: 2026-12-11, 1.5.0: 2026-12-14), Version 1.5.0
+v1.6.0 (2026-12-17): trigger recentre fixed: the page reads the trigger from the controller
+  (Gamepad button 0, plus the 'selectstart' event), the Mac decides and bumps the recentre; in the
+  race it works between GO and the finish (the race turns RECENTER_ON_TRIGGER off for READY).
+Author: Emma L. D. Lieker, 2026-12-07 (1.4.0, 1.4.1: 2026-12-11, 1.5.0: 2026-12-14, 1.6.0: 2026-12-17), Version 1.6.0
 """
 
 # =============================================================================
@@ -467,6 +470,13 @@ class Control:
         self.view_mode = "third" if self.view_mode == "first" else "first"
         self.note(f"view: {self.view_mode} person")
 
+    def trigger_recentre(self):
+        """Trigger pulled: the room-fixed screen jumps in front of you (RECENTER_ON_TRIGGER, or in a race
+        between GO and the finish: before GO the trigger means READY)."""
+        if RECENTER_ON_TRIGGER or (_RACE is not None and _RACE.racing()):
+            self.recenter_n += 1
+            self.note("screen recentred (trigger)")
+
     def toggle_anchor(self):
         self.anchor = "head" if self.anchor == "world" else "world"
         self.recenter_n += 1                     # room-fixed screen re-appears in front of you
@@ -576,7 +586,7 @@ class Control:
                   f"moving fwd {self.x + 0.0:+.2f}  side {0.0 - self.y:+.2f} m/s  turn {0.0 - self.z:+.2f} rad/s" if self.moving else
                   f"busy {self.busy_until - now:.1f}s" if self.busy(now) else
                   ("right stick = walk, left stick = turn" if not SWAP_STICKS else "left stick = walk, right stick = turn")
-                  + (", trigger = recentre" if RECENTER_ON_TRIGGER else ""))
+                  + (", trigger = recentre" if RECENTER_ON_TRIGGER or (_RACE is not None and _RACE.racing()) else ""))
         if blocked:
             status += f" | {blocked}"
         if now < self.msg_until:
@@ -807,8 +817,9 @@ async function startXR() {
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   let bSince = null, bFired = false, xSince = null, xFired = false, ySince = null, yFired = false; const prevBtn = {};
   let panel = null, lastSend = 0, seenRecenter = st.recenter || 0, recenter = true;
-  session.addEventListener('selectstart', () => {                    // trigger press (either hand) = recentre
-    if (CFG.recenter_on_trigger) { recenter = true; send({toggle: 'recenter'}); } });
+  let lastTrig = 0, trigWas = false;                                                  // trigger press (either hand) -> Mac decides
+  const trig = (t) => { if (t - lastTrig > 300) { lastTrig = t; send({toggle: 'recenter'}); } };
+  session.addEventListener('selectstart', () => trig(performance.now()));
   session.addEventListener('end', () => { xrOn = false; R = [0, 0]; L = [0, 0]; sendSticks('xr', false); requestAnimationFrame(loop2d); });
   xrOn = true;
   session.requestAnimationFrame(function onFrame(t, frame) {
@@ -821,6 +832,8 @@ async function startXR() {
     const axes = (g) => !g ? [0, 0] : g.axes.length >= 4 ? [g.axes[2], g.axes[3]] : g.axes.length >= 2 ? [g.axes[0], g.axes[1]] : [0, 0];
     R = axes(gr); L = axes(gL); haveCtl = !!(gr || gL);
     const tv = (g) => (g && g.buttons.length > 0) ? (g.buttons[0].value || 0) : 0; TRG = [tv(gL), tv(gr)];
+    const tp = (g) => !!(g && g.buttons.length > 0 && g.buttons[0].pressed);  // trigger edge, read directly
+    const tNow = tp(gL) || tp(gr); if (tNow && !trigWas) trig(performance.now()); trigWas = tNow;
     if (t - lastSend >= 1000 / CFG.send_hz) { sendSticks('xr', ok); lastSend = t; }
     if (!pose) return;
     const m = pose.transform.matrix;
@@ -930,7 +943,7 @@ def make_app(ctl, latest):
             await asyncio.sleep(1.0 / VIDEO_MAX_FPS)
 
     toggles = {"inset": ctl.toggle_inset, "anchor": ctl.toggle_anchor, "sit": ctl.sit_toggle,
-               "view": ctl.toggle_view, "recenter": lambda: ctl.note("screen recentred (trigger)")}
+               "view": ctl.toggle_view, "recenter": ctl.trigger_recentre}
 
     async def ws_handler(request):
         ws = web.WebSocketResponse(heartbeat=2.0)

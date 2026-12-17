@@ -4,7 +4,7 @@ Steer a **Unitree Go2 Air robot dog** with the **Meta Quest 3 controller sticks*
 
 ![Handheld page driving the MuJoCo twin in third person: stick gauges bottom right, dog camera in the inset](docs/third_person.png)
 
-> **Status:** v1.5.0 (2026-12-14): the stick maths moved into the importable module `steer_sticks.py` (same commands as v1.4.1 on 4,000 random inputs; tested end to end in the [MuJoCo digital twin](https://github.com/emmalieker/unitree-go2air-digital-twin)). v1.4.x: sticks swapped (left walks, right turns), trigger values logged, race fixes. v1.3.x: race hook, Windows support. v1.2.x: smaller screen by default, maze hint. v1.1.x: X-hold teleport, real-dog data-channel fix. Used by the author on a Quest 3 with the twin and in the two-player race (December 2026). Driving the real dog is not yet documented here.
+> **Status:** v1.6.0 (2026-12-17): the trigger recentre works again: the page reads the trigger from the controller itself, and in the race it recentres between GO and the finish. v1.5.0 (2026-12-14): the stick maths moved into the importable module `steer_sticks.py` (same commands as v1.4.1 on 4,000 random inputs; tested end to end in the [MuJoCo digital twin](https://github.com/emmalieker/unitree-go2air-digital-twin)). v1.4.x: sticks swapped (left walks, right turns), trigger values logged, race fixes. v1.3.x: race hook, Windows support. v1.2.x: smaller screen by default, maze hint. v1.1.x: X-hold teleport, real-dog data-channel fix. Used by the author on a Quest 3 with the twin and in the two-player race (December 2026). Driving the real dog is not yet documented here.
 
 ## Steering
 
@@ -26,7 +26,7 @@ Steer a **Unitree Go2 Air robot dog** with the **Meta Quest 3 controller sticks*
 
 | button | action |
 |---|---|
-| trigger, either hand (press) | **recentre the screen** in front of you (`RECENTER_ON_TRIGGER`). It does not steer. In the race the trigger means READY instead, and the screen centres at READY |
+| trigger, either hand (press) | **recentre the screen** in front of you (`RECENTER_ON_TRIGGER`). It does not steer. In the race the trigger means READY before GO and recentres again between GO and the finish |
 | right **A** | 1st person ↔ 3rd person, twin only (Mac key `c`) |
 | right **B** quick press | standing → *Sit Down* (R1+B); sitting or prone → *Stand up* (L2+X). StopMove first; blocked in *freeze* and after Damping (Mac key `s`) |
 | right **B** hold 0.5 s | StopMove + *Reset / Stand up* (L2+X). Blocked after Damping, so only Mac key `1` resets then |
